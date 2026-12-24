@@ -1,5 +1,6 @@
 const DEFAULT_STATE = {
     enabled: true,
+    skipCountdown: true,
     bypassCount: 0,
     lastBypassedAt: null,
 };
@@ -29,6 +30,9 @@ async function ensureDefaults() {
     const updates = {};
     if (typeof current.enabled !== "boolean") {
         updates.enabled = DEFAULT_STATE.enabled;
+    }
+    if (typeof current.skipCountdown !== "boolean") {
+        updates.skipCountdown = DEFAULT_STATE.skipCountdown;
     }
     if (typeof current.bypassCount !== "number") {
         updates.bypassCount = DEFAULT_STATE.bypassCount;
@@ -71,6 +75,13 @@ browser.runtime.onMessage.addListener((request) => {
                 await browser.storage.local.set({ enabled });
                 updateBadge(enabled);
                 return { enabled };
+            });
+
+        case "set-skip-countdown":
+            return enqueueStorageUpdate(async () => {
+                const skipCountdown = Boolean(request.skipCountdown);
+                await browser.storage.local.set({ skipCountdown });
+                return { skipCountdown };
             });
 
         case "adblock-bypassed":

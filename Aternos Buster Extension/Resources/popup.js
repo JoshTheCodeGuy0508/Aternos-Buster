@@ -1,5 +1,6 @@
 const DEFAULT_STATE = {
     enabled: true,
+    skipCountdown: true,
     bypassCount: 0,
     lastBypassedAt: null,
 };
@@ -10,6 +11,9 @@ const statusPill = document.getElementById("status-pill");
 const statusLabel = document.getElementById("status-label");
 const enabledToggle = document.getElementById("enabled-toggle");
 const toggleDescription = document.getElementById("toggle-description");
+const skipCountdownRow = document.getElementById("skip-countdown-row");
+const skipCountdownToggle = document.getElementById("skip-countdown-toggle");
+const skipCountdownDesc = document.getElementById("skip-countdown-desc");
 const tabStatus = document.getElementById("tab-status");
 const tabLabel = document.getElementById("tab-label");
 const bypassCountEl = document.getElementById("bypass-count");
@@ -65,10 +69,11 @@ function isAternosHost(urlString) {
 
 function renderState(state) {
     const enabled = state.enabled !== false;
+    const skipCountdown = state.skipCountdown !== false;
     const count = Number(state.bypassCount) || 0;
     const lastBypassedAt = typeof state.lastBypassedAt === "number" ? state.lastBypassedAt : null;
 
-    currentState = { enabled, bypassCount: count, lastBypassedAt };
+    currentState = { enabled, skipCountdown, bypassCount: count, lastBypassedAt };
 
     enabledToggle.checked = enabled;
     statusPill.classList.toggle("is-on", enabled);
@@ -77,6 +82,17 @@ function renderState(state) {
     toggleDescription.textContent = enabled
         ? "Automatically clicks past the adblock screen."
         : "Paused — warning screen will not be clicked.";
+
+    skipCountdownToggle.checked = skipCountdown;
+    skipCountdownToggle.disabled = !enabled;
+    skipCountdownRow.classList.toggle("is-disabled", !enabled);
+    if (!enabled) {
+        skipCountdownDesc.textContent = "Enable Auto-continue to use this option.";
+    } else {
+        skipCountdownDesc.textContent = skipCountdown
+            ? "Fast-forwards the wait timer after clicking."
+            : "Waits out the normal 3-second countdown.";
+    }
 
     bypassCountEl.textContent = count.toLocaleString();
     lastBypassedEl.textContent = formatRelativeTime(lastBypassedAt);
@@ -132,6 +148,16 @@ enabledToggle.addEventListener("change", async () => {
     }
 });
 
+skipCountdownToggle.addEventListener("change", async () => {
+    const skipCountdown = skipCountdownToggle.checked;
+    renderState({ ...currentState, skipCountdown });
+    try {
+        await browser.runtime.sendMessage({ type: "set-skip-countdown", skipCountdown });
+    } catch {
+        await browser.storage.local.set({ skipCountdown });
+    }
+});
+
 resetStatsBtn.addEventListener("click", async () => {
     renderState({ ...currentState, bypassCount: 0, lastBypassedAt: null });
     try {
@@ -157,6 +183,9 @@ browser.storage.onChanged.addListener((changes, areaName) => {
     const next = { ...currentState };
     if (changes.enabled) {
         next.enabled = changes.enabled.newValue !== false;
+    }
+    if (changes.skipCountdown) {
+        next.skipCountdown = changes.skipCountdown.newValue !== false;
     }
     if (changes.bypassCount) {
         next.bypassCount = Number(changes.bypassCount.newValue) || 0;

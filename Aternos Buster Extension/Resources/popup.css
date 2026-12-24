@@ -127,9 +127,30 @@ body {
 
 .toggle-card {
     display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.toggle-row {
+    display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 12px;
+    transition: opacity 150ms ease;
+}
+
+.toggle-row.is-disabled {
+    opacity: 0.48;
+}
+
+.toggle-row.is-disabled .toggle-title,
+.toggle-row.is-disabled .switch {
+    cursor: default;
+}
+
+.toggle-divider {
+    height: 1px;
+    background: var(--divider);
 }
 
 .toggle-copy {

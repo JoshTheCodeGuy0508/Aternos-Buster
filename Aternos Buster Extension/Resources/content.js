@@ -13,8 +13,11 @@
     const CLICK_COOLDOWN_MS = 6000;
     const SCAN_DEBOUNCE_MS = 150;
     const FALLBACK_POLL_MS = 1500;
+    const COUNTDOWN_FAST_FORWARD_MS = 10000;
+    const MAX_FAST_FORWARD_TICKS = 6;
 
     let enabled = true;
+    let skipCountdown = true;
 
     const CONTINUE_TEXT_PATTERN = /\bcontinue\s+with\s+(?:an?\s+)?ad\s*-?\s*block(?:er)?\s+anyway\b/i;
     const ADBLOCK_TEXT_PATTERN = /ad\s*-?\s*block|блокировщик/i;
@@ -51,6 +54,132 @@
     const lastClickTimes = new WeakMap();
     const nativeAddEventListener = EventTarget.prototype.addEventListener;
     const nativeRemoveEventListener = EventTarget.prototype.removeEventListener;
+    const nativeDateNow = Date.now;
+    const nativePerfNow =
+        typeof performance !== "undefined" && typeof performance.now === "function"
+            ? performance.now.bind(performance)
+            : null;
+    const nativeSetInterval = window.setInterval.bind(window);
+    const nativeClearInterval = window.clearInterval.bind(window);
+    const nativeSetTimeout = window.setTimeout.bind(window);
+    const nativeClearTimeout = window.clearTimeout.bind(window);
+
+    let clockOffsetMs = 0;
+    let capturingCountdownTimers = false;
+    let capturedIntervals = [];
+    let capturedTimeouts = [];
+    const activeIntervals = new Map();
+    const activeTimeouts = new Map();
+
+    // Only advance the clock inside a captured countdown callback, then restore
+    // it immediately in finally so the rest of the page always sees real time.
+    Date.now = function () {
+        return nativeDateNow() + clockOffsetMs;
+    };
+
+    if (nativePerfNow) {
+        performance.now = function () {
+            return nativePerfNow() + clockOffsetMs;
+        };
+    }
+
+    function runWithAdvancedClock(offsetMs, fn) {
+        const previousOffset = clockOffsetMs;
+        clockOffsetMs = Math.max(previousOffset, offsetMs);
+        try {
+            return fn();
+        } finally {
+            clockOffsetMs = previousOffset;
+        }
+    }
+
+    window.setInterval = function (callback, delay, ...args) {
+        const id = nativeSetInterval(callback, delay, ...args);
+        const numericDelay = Number(delay) || 0;
+        if (
+            capturingCountdownTimers &&
+            typeof callback === "function" &&
+            numericDelay >= 50 &&
+            numericDelay <= 1000
+        ) {
+            const entry = { id, callback, args, cleared: false };
+            activeIntervals.set(id, entry);
+            capturedIntervals.push(entry);
+        }
+        return id;
+    };
+
+    window.clearInterval = function (id) {
+        const entry = activeIntervals.get(id);
+        if (entry) {
+            entry.cleared = true;
+            activeIntervals.delete(id);
+        }
+        return nativeClearInterval(id);
+    };
+
+    window.setTimeout = function (callback, delay, ...args) {
+        const id = nativeSetTimeout(callback, delay, ...args);
+        const numericDelay = Number(delay) || 0;
+        if (
+            capturingCountdownTimers &&
+            typeof callback === "function" &&
+            numericDelay >= 1500 &&
+            numericDelay <= 5000
+        ) {
+            const entry = { id, callback, args, cleared: false, ran: false };
+            activeTimeouts.set(id, entry);
+            capturedTimeouts.push(entry);
+        }
+        return id;
+    };
+
+    window.clearTimeout = function (id) {
+        const entry = activeTimeouts.get(id);
+        if (entry) {
+            entry.cleared = true;
+            activeTimeouts.delete(id);
+        }
+        return nativeClearTimeout(id);
+    };
+
+    function fastForwardInterval(entry, attempt = 0) {
+        if (entry.cleared || attempt >= MAX_FAST_FORWARD_TICKS) {
+            activeIntervals.delete(entry.id);
+            return;
+        }
+        try {
+            runWithAdvancedClock(COUNTDOWN_FAST_FORWARD_MS, () => {
+                entry.callback(...entry.args);
+            });
+        } catch (err) {
+            console.warn(LOG_PREFIX, "Countdown fast-forward failed; falling back:", err);
+            activeIntervals.delete(entry.id);
+            return;
+        }
+        if (!entry.cleared && attempt + 1 < MAX_FAST_FORWARD_TICKS) {
+            nativeSetTimeout(() => fastForwardInterval(entry, attempt + 1), 0);
+        } else {
+            activeIntervals.delete(entry.id);
+        }
+    }
+
+    function fastForwardTimeout(entry) {
+        if (entry.cleared || entry.ran) {
+            activeTimeouts.delete(entry.id);
+            return;
+        }
+        entry.ran = true;
+        nativeClearTimeout(entry.id);
+        activeTimeouts.delete(entry.id);
+        try {
+            runWithAdvancedClock(COUNTDOWN_FAST_FORWARD_MS, () => {
+                entry.callback(...entry.args);
+            });
+        } catch (err) {
+            console.warn(LOG_PREFIX, "Timeout fast-forward failed:", err);
+        }
+    }
 
     function normalizeCapture(options) {
         if (typeof options === "boolean") {
@@ -390,7 +519,33 @@
 
         lastClickTimes.set(button, now);
         console.info(LOG_PREFIX, "Adblock prompt detected; triggering continue button.");
-        triggerTrustedClick(button, boundary);
+
+        if (skipCountdown) {
+            capturedIntervals = [];
+            capturedTimeouts = [];
+            capturingCountdownTimers = true;
+            try {
+                triggerTrustedClick(button, boundary);
+            } finally {
+                capturingCountdownTimers = false;
+            }
+            const intervalsToAdvance = capturedIntervals;
+            const timeoutsToAdvance = capturedTimeouts;
+            capturedIntervals = [];
+            capturedTimeouts = [];
+
+            // Run on a macrotask so Aternos has already stored the returned timer ID
+            // and can cancel its own countdown cleanly when calling clearInterval(id).
+            for (const entry of intervalsToAdvance) {
+                nativeSetTimeout(() => fastForwardInterval(entry, 0), 0);
+            }
+            for (const entry of timeoutsToAdvance) {
+                nativeSetTimeout(() => fastForwardTimeout(entry), 0);
+            }
+        } else {
+            triggerTrustedClick(button, boundary);
+        }
+
         postToBridge("bypassed", { timestamp: now });
     }
 
@@ -400,11 +555,16 @@
                 return;
             }
             const data = event.data;
-            if (!data || data.source !== BRIDGE_SOURCE || data.type !== "set-enabled") {
+            if (!data || data.source !== BRIDGE_SOURCE || data.type !== "set-state") {
                 return;
             }
             const wasEnabled = enabled;
-            enabled = Boolean(data.enabled);
+            if (typeof data.enabled === "boolean") {
+                enabled = data.enabled;
+            }
+            if (typeof data.skipCountdown === "boolean") {
+                skipCountdown = data.skipCountdown;
+            }
             if (!wasEnabled && enabled) {
                 scanAndClick();
             }

@@ -22,14 +22,27 @@
         </header>
 
         <section class="card toggle-card">
-            <div class="toggle-copy">
-                <label for="enabled-toggle" class="toggle-title">Auto-continue</label>
-                <p id="toggle-description" class="toggle-desc">Automatically clicks past the adblock screen.</p>
+            <div class="toggle-row">
+                <div class="toggle-copy">
+                    <label for="enabled-toggle" class="toggle-title">Auto-continue</label>
+                    <p id="toggle-description" class="toggle-desc">Automatically clicks past the adblock screen.</p>
+                </div>
+                <label class="switch" aria-label="Toggle auto-continue on aternos.org">
+                    <input id="enabled-toggle" type="checkbox" role="switch" checked>
+                    <span class="slider"></span>
+                </label>
             </div>
-            <label class="switch" aria-label="Toggle auto-continue on aternos.org">
-                <input id="enabled-toggle" type="checkbox" role="switch" checked>
-                <span class="slider"></span>
-            </label>
+            <div class="toggle-divider"></div>
+            <div id="skip-countdown-row" class="toggle-row">
+                <div class="toggle-copy">
+                    <label for="skip-countdown-toggle" class="toggle-title">Skip 3s countdown</label>
+                    <p id="skip-countdown-desc" class="toggle-desc">Fast-forwards the wait timer after clicking.</p>
+                </div>
+                <label class="switch" aria-label="Toggle skipping the 3 second countdown">
+                    <input id="skip-countdown-toggle" type="checkbox" role="switch" checked>
+                    <span class="slider"></span>
+                </label>
+            </div>
         </section>
 
         <section id="tab-status" class="tab-status">
