@@ -1,22 +1,83 @@
-function show(enabled, useSettingsInsteadOfPreferences) {
-    if (useSettingsInsteadOfPreferences) {
-        document.getElementsByClassName('state-on')[0].innerText = "Aternos Buster’s extension is currently on. You can turn it off in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('state-off')[0].innerText = "Aternos Buster’s extension is currently off. You can turn it on in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('state-unknown')[0].innerText = "You can turn on Aternos Buster’s extension in the Extensions section of Safari Settings.";
-        document.getElementsByClassName('open-preferences')[0].innerText = "Quit and Open Safari Settings…";
+const versionBadge = document.getElementById("version-badge");
+const statusBanner = document.getElementById("status-banner");
+const statusTitle = document.getElementById("status-title");
+const statusDetail = document.getElementById("status-detail");
+const stepEnable = document.getElementById("step-enable");
+const stepEnableBadge = stepEnable.querySelector(".step-badge");
+const stepEnableDetail = document.getElementById("step-enable-detail");
+const openSettingsBtn = document.getElementById("open-settings-btn");
+const openAternosBtn = document.getElementById("open-aternos-btn");
+const refreshBtn = document.getElementById("refresh-btn");
+
+function postAction(action) {
+    if (window.webkit?.messageHandlers?.controller) {
+        window.webkit.messageHandlers.controller.postMessage(action);
+    }
+}
+
+window.updateAppState = function updateAppState(state) {
+    if (!state || typeof state !== "object") {
+        return;
     }
 
-    if (typeof enabled === "boolean") {
-        document.body.classList.toggle(`state-on`, enabled);
-        document.body.classList.toggle(`state-off`, !enabled);
+    const useSettings = Boolean(state.useSettings);
+    const settingsLabel = useSettings ? "Safari Settings" : "Safari Preferences";
+
+    if (typeof state.version === "string" && state.version.length > 0) {
+        versionBadge.textContent = `v${state.version}`;
+    }
+
+    statusBanner.classList.remove("is-on", "is-off", "is-error", "is-unknown");
+
+    if (typeof state.errorMessage === "string" && state.errorMessage.length > 0) {
+        statusBanner.classList.add("is-error");
+        statusTitle.textContent = "Status unavailable";
+        statusDetail.textContent = state.errorMessage;
+        stepEnable.classList.remove("is-done");
+        stepEnableBadge.textContent = "1";
+        openSettingsBtn.textContent = `Open ${settingsLabel}…`;
+        return;
+    }
+
+    if (state.isEnabled === true) {
+        statusBanner.classList.add("is-on");
+        statusTitle.textContent = "Extension is enabled in Safari";
+        statusDetail.textContent = "Make sure aternos.org is set to Always Allow in Safari.";
+        stepEnable.classList.add("is-done");
+        stepEnableBadge.textContent = "✓";
+        stepEnableDetail.textContent = `Enabled in ${settingsLabel} → Extensions.`;
+        openSettingsBtn.textContent = `Manage in ${settingsLabel}…`;
+    } else if (state.isEnabled === false) {
+        statusBanner.classList.add("is-off");
+        statusTitle.textContent = "Extension is not enabled yet";
+        statusDetail.textContent = `Turn on Aternos Buster Extension in ${settingsLabel} to start.`;
+        stepEnable.classList.remove("is-done");
+        stepEnableBadge.textContent = "1";
+        stepEnableDetail.textContent = `Open ${settingsLabel} → Extensions and check Aternos Buster Extension.`;
+        openSettingsBtn.textContent = `Open ${settingsLabel}…`;
     } else {
-        document.body.classList.remove(`state-on`);
-        document.body.classList.remove(`state-off`);
+        statusBanner.classList.add("is-unknown");
+        statusTitle.textContent = "Checking Safari Extension…";
+        statusDetail.textContent = "One moment while we check whether the extension is enabled.";
+        stepEnable.classList.remove("is-done");
+        stepEnableBadge.textContent = "1";
+        openSettingsBtn.textContent = `Open ${settingsLabel}…`;
     }
-}
+};
 
-function openPreferences() {
-    webkit.messageHandlers.controller.postMessage("open-preferences");
-}
+openSettingsBtn.addEventListener("click", () => {
+    postAction("open-settings");
+});
 
-document.querySelector("button.open-preferences").addEventListener("click", openPreferences);
+openAternosBtn.addEventListener("click", () => {
+    postAction("open-aternos");
+});
+
+refreshBtn.addEventListener("click", () => {
+    const original = refreshBtn.textContent;
+    refreshBtn.textContent = "Checking…";
+    postAction("refresh-state");
+    window.setTimeout(() => {
+        refreshBtn.textContent = original;
+    }, 600);
+});

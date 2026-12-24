@@ -4,7 +4,7 @@
         "description": "The display name for the extension."
     },
     "extension_description": {
-        "message": "This is Aternos Buster Extension. You should tell us what your extension does here.",
+        "message": "Automatically dismisses the adblocker warning screen on aternos.org.",
         "description": "Description of what the extension does."
     }
 }

@@ -1,19 +1,70 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'">
-
     <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
-
+    <title>Aternos Buster</title>
     <link rel="stylesheet" href="../Style.css">
     <script src="../Script.js" defer></script>
 </head>
 <body>
-    <img src="../Icon.png" width="128" height="128" alt="Aternos Buster Icon">
-    <p class="state-unknown">You can turn on Aternos Buster’s extension in Safari Extensions preferences.</p>
-    <p class="state-on">Aternos Buster’s extension is currently on. You can turn it off in Safari Extensions preferences.</p>
-    <p class="state-off">Aternos Buster’s extension is currently off. You can turn it on in Safari Extensions preferences.</p>
-    <button class="open-preferences">Quit and Open Safari Extensions Preferences…</button>
+    <main class="container">
+        <header class="hero">
+            <img class="app-icon" src="../Icon.png" width="68" height="68" alt="Aternos Buster Icon">
+            <div class="hero-copy">
+                <div class="title-row">
+                    <h1>Aternos Buster</h1>
+                    <span id="version-badge" class="version-badge">v1.0</span>
+                </div>
+                <p class="subtitle">Automatically clicks past the adblocker warning screen on aternos.org in Safari.</p>
+            </div>
+        </header>
+
+        <section id="status-banner" class="status-banner is-unknown" aria-live="polite">
+            <span class="status-dot"></span>
+            <div class="status-copy">
+                <strong id="status-title">Checking Safari Extension…</strong>
+                <p id="status-detail">One moment while we check whether the extension is enabled.</p>
+            </div>
+        </section>
+
+        <section class="steps-card" aria-label="Setup steps">
+            <h2 class="section-title">Setup</h2>
+            <ol class="steps">
+                <li id="step-enable" class="step">
+                    <span class="step-badge" aria-hidden="true">1</span>
+                    <div class="step-copy">
+                        <strong>Turn on the extension</strong>
+                        <p id="step-enable-detail">Open Safari Settings → Extensions and check <em>Aternos Buster Extension</em>.</p>
+                    </div>
+                </li>
+                <li class="step">
+                    <span class="step-badge" aria-hidden="true">2</span>
+                    <div class="step-copy">
+                        <strong>Allow access to aternos.org</strong>
+                        <p>Select the extension and choose <em>Always Allow</em> for <code>aternos.org</code>.</p>
+                    </div>
+                </li>
+                <li class="step">
+                    <span class="step-badge" aria-hidden="true">3</span>
+                    <div class="step-copy">
+                        <strong>Use Aternos as usual</strong>
+                        <p>Open <code>aternos.org</code> in Safari. Toggle pause or view stats anytime from the toolbar icon.</p>
+                    </div>
+                </li>
+            </ol>
+        </section>
+
+        <section class="actions">
+            <button id="open-settings-btn" type="button" class="primary-button">Open Safari Settings…</button>
+            <div class="secondary-actions">
+                <button id="open-aternos-btn" type="button" class="secondary-button">Open aternos.org</button>
+                <button id="refresh-btn" type="button" class="secondary-button">Check Again</button>
+            </div>
+        </section>
+
+        <p class="footnote">Status refreshes automatically when you switch back from Safari.</p>
+    </main>
 </body>
 </html>

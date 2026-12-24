@@ -19,15 +19,26 @@
         "type": "module"
     },
 
-    "content_scripts": [{
-        "js": [ "content.js" ],
-        "matches": [ "*://example.com/*" ]
-    }],
+    "content_scripts": [
+        {
+            "js": [ "content.js" ],
+            "matches": [ "*://aternos.org/*", "*://*.aternos.org/*" ],
+            "run_at": "document_start",
+            "world": "MAIN"
+        },
+        {
+            "js": [ "bridge.js" ],
+            "matches": [ "*://aternos.org/*", "*://*.aternos.org/*" ],
+            "run_at": "document_start",
+            "world": "ISOLATED"
+        }
+    ],
 
     "action": {
         "default_popup": "popup.html",
-        "default_icon": "images/toolbar-icon.svg"
+        "default_icon": "images/toolbar-icon.svg",
+        "default_title": "Aternos Buster"
     },
 
-    "permissions": [ ]
+    "permissions": [ "storage", "activeTab" ]
 }

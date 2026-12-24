@@ -1,11 +1,60 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aternos Buster</title>
     <link rel="stylesheet" href="popup.css">
     <script type="module" src="popup.js"></script>
 </head>
 <body>
-    <strong>Hello World!</strong>
+    <main class="popup">
+        <header class="header">
+            <img class="app-icon" src="images/icon-96.png" width="38" height="38" alt="Aternos Buster">
+            <div class="title-group">
+                <h1>Aternos Buster</h1>
+                <p class="subtitle">aternos.org</p>
+            </div>
+            <span id="status-pill" class="status-pill is-on" aria-live="polite">
+                <span class="status-dot"></span>
+                <span id="status-label">Active</span>
+            </span>
+        </header>
+
+        <section class="card toggle-card">
+            <div class="toggle-copy">
+                <label for="enabled-toggle" class="toggle-title">Auto-continue</label>
+                <p id="toggle-description" class="toggle-desc">Automatically clicks past the adblock screen.</p>
+            </div>
+            <label class="switch" aria-label="Toggle auto-continue on aternos.org">
+                <input id="enabled-toggle" type="checkbox" role="switch" checked>
+                <span class="slider"></span>
+            </label>
+        </section>
+
+        <section id="tab-status" class="tab-status">
+            <span id="tab-dot" class="tab-dot"></span>
+            <span id="tab-label">Checking active tab…</span>
+        </section>
+
+        <section class="card stats-card">
+            <div class="stats-grid">
+                <div class="stat">
+                    <span id="bypass-count" class="stat-value">0</span>
+                    <span class="stat-label">Prompts bypassed</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span id="last-bypassed" class="stat-value stat-value-sm">Never</span>
+                    <span class="stat-label">Last bypassed</span>
+                </div>
+            </div>
+            <button id="reset-stats" type="button" class="link-button" disabled>Reset stats</button>
+        </section>
+
+        <footer class="footer">
+            <button id="open-aternos" type="button" class="primary-button">Open Aternos</button>
+        </footer>
+    </main>
 </body>
 </html>
